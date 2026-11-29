@@ -26,8 +26,11 @@ import org.bpy.score.engine.stats.StatisticEngine;
 import org.bpy.score.engine.stats.StatisticManager;
 import org.bpy.score.engine.util.EngineConstants;
 import org.bpy.score.game.GameStandaloneSetup;
+import org.bpy.score.game.game.Action;
 import org.bpy.score.game.game.Game;
 import org.bpy.score.game.game.HalfInning;
+import org.bpy.score.game.game.LineUp;
+import org.bpy.score.game.game.Roster;
 import org.bpy.score.game.ui.internal.GameActivator;
 import org.bpy.score.graphics.ScoreViewEngine;
 import org.bpy.score.graphics.ScoringSheetGraphicalManager;
@@ -37,18 +40,27 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.jface.dialogs.ErrorDialog;
 import org.eclipse.jface.text.IDocument;
+import org.eclipse.jface.viewers.ISelection;
+import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.swt.custom.StyledText;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.ui.IEditorInput;
+import org.eclipse.ui.IPageLayout;
+import org.eclipse.ui.ISelectionListener;
+import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.PartInitException;
+import org.eclipse.ui.dialogs.FilteredResourcesSelectionDialog;
 import org.eclipse.ui.part.EditorPart;
 import org.eclipse.ui.part.MultiPageEditorPart;
 import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
 import org.eclipse.ui.views.properties.IPropertySheetPage;
+import org.eclipse.xtext.nodemodel.INode;
+import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 import org.eclipse.xtext.parser.IParseResult;
 import org.eclipse.xtext.parser.IParser;
 import org.eclipse.xtext.resource.XtextResource;
 import org.eclipse.xtext.ui.editor.XtextEditor;
+import org.eclipse.xtext.ui.editor.outline.impl.EObjectNode;
 import org.eclipse.xtext.util.concurrent.IUnitOfWork;
 
 import com.google.inject.Inject;
@@ -86,6 +98,7 @@ public class GameMultipageEditor extends MultiPageEditorPart {
 
    /** Current cursor position */
    private int cursorPosition;
+
    /** Reference on the visitor sheet */
    private ScoreSheetEditor visitorSheetEditor;
    /** Reference on the home team sheet */
@@ -97,10 +110,9 @@ public class GameMultipageEditor extends MultiPageEditorPart {
    public GameMultipageEditor() {
       com.google.inject.Injector injector = new GameStandaloneSetup().createInjectorAndDoEMFRegistration();
       injector.injectMembers(this);
-
    }
 
-    /**
+   /**
     * Get the reference to the game file editor
     * 
     * @return Reference to the game file editor
@@ -128,7 +140,64 @@ public class GameMultipageEditor extends MultiPageEditorPart {
       homeTeamSheetEditor.listenCursor();
 
       initializeListener();
+      initializeOutlineListener();
+   }
 
+   /** 
+    * Set the listener on outline event
+    * 
+    */
+   private void initializeOutlineListener() {
+      ISelectionListener outlineListener = new ISelectionListener() {
+         @Override
+         public void selectionChanged(IWorkbenchPart part, ISelection selection) {
+            if (IPageLayout.ID_OUTLINE.equals(part.getSite().getId())) {
+               if (selection instanceof IStructuredSelection structuredSelection) {
+                  Object firstElement = structuredSelection.getFirstElement();
+
+                  if ((firstElement != null) && (firstElement instanceof EObjectNode node)) {
+
+                     node.readOnly(new IUnitOfWork.Void<EObject>() {
+                        @Override
+                        public void process(EObject element) throws Exception {
+                           if (element instanceof Roster roster) {
+                              showScoreSheet(roster.getName());
+
+                           } else if (element instanceof LineUp lineup) {
+                              showScoreSheet(lineup.getTeamType());
+
+                           } else if (element instanceof HalfInning halfInning) {
+                              showScoreSheet(halfInning.getTeam());
+
+                           } else if (element instanceof Action action) {
+                              HalfInning halfInning = (HalfInning) action.eContainer();
+                              showScoreSheet(halfInning.getTeam());
+                           }
+                        }
+
+                     });
+                  }
+               }
+            }
+         }
+      };
+
+      getSite().getWorkbenchWindow().getSelectionService().addSelectionListener(IPageLayout.ID_OUTLINE, outlineListener);
+   }
+
+   /**
+    * Show the scoring sheet in function of the team name.
+    * 
+    * @param team team name
+    */
+   private void showScoreSheet(String team) {
+      if (getActivePage() != XTEXT_EDITOR_PAGE_NUMBER) {
+         if (EngineConstants.VISITOR.equals(team)) {
+            setActivePage(VISITOR_SHEET_PAGE_NUMBER);
+         } else {
+            setActivePage(HOMETEAM_SHEET_PAGE_NUMBER);
+         }
+      }
    }
 
    /**
@@ -148,7 +217,7 @@ public class GameMultipageEditor extends MultiPageEditorPart {
             // get first action element
             for (java.util.Iterator<EObject> it = root.eAllContents(); it.hasNext();) {
                EObject o = it.next();
-               if (o instanceof HalfInning halfInning) { 
+               if (o instanceof HalfInning halfInning) {
                   MultipageEditorUtils.setXtextSelection(xtextEditor, halfInning);
                   return;
                }
@@ -164,7 +233,7 @@ public class GameMultipageEditor extends MultiPageEditorPart {
     */
    private void createVisitorScoresheet() throws PartInitException {
       visitorSheetEditor = new ScoreSheetEditor(editor, EngineConstants.VISITOR);
- 
+
       addPage(VISITOR_SHEET_PAGE_NUMBER, visitorSheetEditor, getEditorInput());
       setPageText(VISITOR_SHEET_PAGE_NUMBER, Messages.VisitorSheetPanelName);
    }
@@ -176,7 +245,7 @@ public class GameMultipageEditor extends MultiPageEditorPart {
     */
    private void createHometeamScoresheet() throws PartInitException {
       homeTeamSheetEditor = new ScoreSheetEditor(editor, EngineConstants.HOMETEAM);
-      
+
       addPage(HOMETEAM_SHEET_PAGE_NUMBER, homeTeamSheetEditor, getEditorInput());
       setPageText(HOMETEAM_SHEET_PAGE_NUMBER, Messages.HometeamSheetPanelName);
    }
@@ -243,6 +312,7 @@ public class GameMultipageEditor extends MultiPageEditorPart {
             updateScoreSheet(scoreSheetEditor);
          }
       });
+
    }
 
    /**
