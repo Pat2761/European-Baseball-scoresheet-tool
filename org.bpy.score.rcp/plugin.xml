@@ -185,6 +185,10 @@
             class="org.bpy.score.rcp.handler.GotoFirstActionHandller"
             commandId="org.bpy.score.rcp.command.firstAction">
       </handler>
+      <handler
+            class="org.bpy.score.rcp.handler.GotoNextInningHandller"
+            commandId="org.bpy.score.rcp.command.nextInning">
+      </handler>
    </extension>
    <extension
          point="org.eclipse.ui.intro.config">
@@ -938,6 +942,12 @@
                   label="%rcp.command.navigation.firstAction"
                   style="push"
                   tooltip="%rcp.command.navigation.firstAction">
+            </command>
+            <command
+                  commandId="org.bpy.score.rcp.command.nextInning"
+                  icon="icons/NextInning16x16.jpg"
+                  label="%rcp.command.navigation.nextInning"
+                  style="push">
             </command>
          </toolbar>
       </menuContribution>
