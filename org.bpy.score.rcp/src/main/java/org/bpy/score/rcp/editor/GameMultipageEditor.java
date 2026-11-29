@@ -32,8 +32,7 @@ import org.bpy.score.game.ui.internal.GameActivator;
 import org.bpy.score.graphics.ScoreViewEngine;
 import org.bpy.score.graphics.ScoringSheetGraphicalManager;
 import org.bpy.score.internationalization.rcp.Messages;
-import org.eclipse.core.resources.IFile;
-import org.eclipse.core.resources.IProject;
+import org.bpy.score.rcp.utils.MultipageEditorUtils;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.jface.dialogs.ErrorDialog;
@@ -41,15 +40,11 @@ import org.eclipse.jface.text.IDocument;
 import org.eclipse.swt.custom.StyledText;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.ui.IEditorInput;
-import org.eclipse.ui.IFileEditorInput;
 import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.part.EditorPart;
 import org.eclipse.ui.part.MultiPageEditorPart;
-import org.eclipse.ui.texteditor.ITextEditor;
 import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
 import org.eclipse.ui.views.properties.IPropertySheetPage;
-import org.eclipse.xtext.nodemodel.ICompositeNode;
-import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 import org.eclipse.xtext.parser.IParseResult;
 import org.eclipse.xtext.parser.IParser;
 import org.eclipse.xtext.resource.XtextResource;
@@ -153,14 +148,8 @@ public class GameMultipageEditor extends MultiPageEditorPart {
             // get first action element
             for (java.util.Iterator<EObject> it = root.eAllContents(); it.hasNext();) {
                EObject o = it.next();
-               if (o instanceof HalfInning) { // ton type généré par Xtext
-                  ICompositeNode node = NodeModelUtils.findActualNodeFor(o);
-                  if (node != null) {
-                     final int offset = node.getOffset();
-                     final int length = node.getLength();
-                     org.eclipse.swt.widgets.Display.getDefault().asyncExec(() -> xtextEditor.selectAndReveal(offset, length));
-                  }
-
+               if (o instanceof HalfInning halfInning) { 
+                  MultipageEditorUtils.setXtextSelection(xtextEditor, halfInning);
                   return;
                }
             }

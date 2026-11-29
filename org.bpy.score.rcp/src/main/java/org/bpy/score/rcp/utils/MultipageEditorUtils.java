@@ -22,18 +22,29 @@ import java.util.Optional;
 
 import org.bpy.score.game.game.HalfInning;
 import org.bpy.score.rcp.editor.GameMultipageEditor;
+import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.jface.text.IDocument;
 import org.eclipse.jface.text.ITextSelection;
 import org.eclipse.jface.viewers.ISelection;
+import org.eclipse.jface.viewers.StructuredSelection;
+import org.eclipse.jface.viewers.TreeViewer;
+import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.texteditor.ITextEditor;
+import org.eclipse.ui.views.contentoutline.IContentOutlinePage;
 import org.eclipse.xtext.nodemodel.ICompositeNode;
 import org.eclipse.xtext.nodemodel.util.NodeModelUtils;
 import org.eclipse.xtext.resource.EObjectAtOffsetHelper;
+import org.eclipse.xtext.resource.XtextResource;
 import org.eclipse.xtext.ui.editor.XtextEditor;
+import org.eclipse.xtext.ui.editor.outline.IOutlineNode;
+import org.eclipse.xtext.ui.editor.outline.impl.EObjectNode;
+import org.eclipse.xtext.ui.editor.outline.impl.OutlinePage;
+import org.eclipse.xtext.util.concurrent.IUnitOfWork;
 
 /**
  * Supply static methods based on the multi page editor class
@@ -227,5 +238,71 @@ m    *
          }
       }
       return Optional.empty();
+   }
+
+   /**
+    * Search a node in the outline.
+    * 
+    * @param node   Outline node
+    * @param target path to the target
+    * 
+    * @return reference to the node, <b>null</b> if not found
+    */
+   private static IOutlineNode findNode(IOutlineNode node, URI target) {
+      if (node == null) {
+         return null;
+      }
+      
+      if (node instanceof EObjectNode n && target.equals(n.getEObjectURI())) {
+         return node;
+      }
+      
+      for (IOutlineNode child : node.getChildren()) {
+         IOutlineNode r = findNode(child, target);
+         if (r != null) {
+            return r;
+         }   
+      }
+      
+      return null;
+   }
+
+   /**
+    * Select an object in the editor.
+    * 
+    * @param editor reference on the editor
+    * @param selectedObject object to select
+    */
+   public static void setXtextSelection(XtextEditor editor, EObject selectedObject) {
+      if (selectedObject == null || editor == null || editor.getDocument() == null) {
+         return;
+      }
+      org.eclipse.emf.common.util.URI targetUri = org.eclipse.emf.ecore.util.EcoreUtil.getURI(selectedObject);
+
+      editor.getDocument().readOnly(new IUnitOfWork.Void<XtextResource>() {
+         @Override
+         public void process(XtextResource resource) throws Exception {
+            EObject resolvedTarget = targetUri != null ? resource.getEObject(targetUri.fragment()) : null;
+            if (resolvedTarget == null)
+               return;
+
+            final URI uri = EcoreUtil.getURI(resolvedTarget);
+
+            Display.getDefault().asyncExec(() -> {
+               Object page = editor.getAdapter(IContentOutlinePage.class);
+               if (!(page instanceof OutlinePage outline))
+                  return;
+
+               TreeViewer viewer = outline.getTreeViewer();
+               if (viewer == null || viewer.getControl().isDisposed())
+                  return;
+
+               IOutlineNode node = findNode((IOutlineNode) viewer.getInput(), uri);
+               if (node != null) {
+                  viewer.setSelection(new StructuredSelection(node), true); // true = révéler
+               }
+            });
+         }
+      });
    }
 }

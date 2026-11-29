@@ -21,6 +21,7 @@ package org.bpy.score.rcp.handler;
 import java.util.Optional;
 
 import org.bpy.score.rcp.editor.GameMultipageEditor;
+import org.bpy.score.rcp.utils.MultipageEditorUtils;
 import org.eclipse.core.commands.AbstractHandler;
 import org.eclipse.core.commands.ExecutionEvent;
 import org.eclipse.core.commands.ExecutionException;
@@ -156,66 +157,9 @@ public abstract class AbstractNavigationHandler extends AbstractHandler {
     * @param target reference on the Xtext element
     */
    protected void moveCursor(EObject target) {
-      if (target == null || editor == null || editor.getDocument() == null) {
-         return;
-      }
-      org.eclipse.emf.common.util.URI targetUri = org.eclipse.emf.ecore.util.EcoreUtil.getURI(target);
-
-      editor.getDocument().readOnly(new IUnitOfWork.Void<XtextResource>() {
-         @Override
-         public void process(XtextResource resource) throws Exception {
-            EObject resolvedTarget = targetUri != null ? resource.getEObject(targetUri.fragment()) : null;
-            if (resolvedTarget == null)
-               return;
-
-            // URI recalculée sur l'objet effectivement résolu
-            final URI uri = EcoreUtil.getURI(resolvedTarget);
-
-            Display.getDefault().asyncExec(() -> {
-               Object page = editor.getAdapter(IContentOutlinePage.class);
-               if (!(page instanceof OutlinePage outline))
-                  return;
-
-               TreeViewer viewer = outline.getTreeViewer();
-               if (viewer == null || viewer.getControl().isDisposed())
-                  return;
-
-               IOutlineNode node = findNode((IOutlineNode) viewer.getInput(), uri);
-               if (node != null) {
-                  viewer.setSelection(new StructuredSelection(node), true); // true = révéler
-               }
-            });
-         }
-      });
-   }
-
-   /**
-    * Search a node in the outline.
-    * 
-    * @param node   Outline node
-    * @param target path to the target
-    * 
-    * @return reference to the node, <b>null</b> if not found
-    */
-   private static IOutlineNode findNode(IOutlineNode node, URI target) {
-      if (node == null) {
-         return null;
-      }
-      
-      if (node instanceof EObjectNode n && target.equals(n.getEObjectURI())) {
-         return node;
-      }
-      
-      for (IOutlineNode child : node.getChildren()) {
-         IOutlineNode r = findNode(child, target);
-         if (r != null) {
-            return r;
-         }   
-      }
-      
-      return null;
-   }
-
+      MultipageEditorUtils.setXtextSelection(editor, target);
+    }
+ 
    /**
     * Action to do
     * 

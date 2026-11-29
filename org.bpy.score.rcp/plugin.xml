@@ -189,6 +189,14 @@
             class="org.bpy.score.rcp.handler.GotoNextInningHandller"
             commandId="org.bpy.score.rcp.command.nextInning">
       </handler>
+      <handler
+            class="org.bpy.score.rcp.handler.GotoLastInningHandller"
+            commandId="org.bpy.score.rcp.command.lastInning">
+      </handler>
+      <handler
+            class="org.bpy.score.rcp.handler.GotoPreviousInningHandller"
+            commandId="org.bpy.score.rcp.command.previousInning">
+      </handler>
    </extension>
    <extension
          point="org.eclipse.ui.intro.config">
@@ -528,24 +536,31 @@
                   style="push">
             </command>
             <command
-                  commandId="org.bpy.score.rcp.command.firstAction"
-                  label="%rcp.menu.navigation.firstAction"
-                  style="push">
-            </command>
-            <command
                   commandId="org.bpy.score.rcp.command.nextInning"
                   icon="icons/NextInning24x24.jpg"
                   label="%rcp.menu.navigation.nextInning"
                   style="push">
             </command>
             <command
-                  commandId="org.bpy.score.rcp.command.nextAction"
-                  label="%rcp.menu.navigation.nextAction"
+                  commandId="org.bpy.score.rcp.command.previousInning"
+                  icon="icons/PreviousInning24x24.jpg"
+                  label="%rcp.menu.navigation.previousInning"
                   style="push">
             </command>
             <command
-                  commandId="org.bpy.score.rcp.command.previousInning"
-                  label="%rcp.menu.navigation.previousInning"
+                  commandId="org.bpy.score.rcp.command.lastInning"
+                  icon="icons/LastInning24x24.jpg"
+                  label="%rcp.menu.navigation.lastInning"
+                  style="push">
+            </command>
+            <command
+                  commandId="org.bpy.score.rcp.command.firstAction"
+                  label="%rcp.menu.navigation.firstAction"
+                  style="push">
+            </command>
+            <command
+                  commandId="org.bpy.score.rcp.command.nextAction"
+                  label="%rcp.menu.navigation.nextAction"
                   style="push">
             </command>
             <command
@@ -558,12 +573,9 @@
                   label="%rcp.menu.navigation.lastAction"
                   style="push">
             </command>
-            <command
-                  commandId="org.bpy.score.rcp.command.lastInning"
-                  icon="icons/LastInning24x24.jpg"
-                  label="%rcp.menu.navigation.lastInning"
-                  style="push">
-            </command>
+            <separator
+                  name="org.bpy.score.rcp.menu.navigation.separator1">
+            </separator>
          </menu>
          <menu
                label="%rcp.menu.reports">
@@ -938,16 +950,31 @@
                   tooltip="%rcp.menu.navigation.firstInning">
             </command>
             <command
-                  commandId="org.bpy.score.rcp.command.firstAction"
-                  label="%rcp.command.navigation.firstAction"
-                  style="push"
-                  tooltip="%rcp.command.navigation.firstAction">
-            </command>
-            <command
                   commandId="org.bpy.score.rcp.command.nextInning"
                   icon="icons/NextInning16x16.jpg"
                   label="%rcp.command.navigation.nextInning"
                   style="push">
+            </command>
+            <command
+                  commandId="org.bpy.score.rcp.command.previousInning"
+                  icon="icons/PreviousInning16x16.jpg"
+                  label="%rcp.menu.navigation.previousInning"
+                  style="push">
+            </command>
+            <command
+                  commandId="org.bpy.score.rcp.command.lastInning"
+                  icon="icons/LastInning16x16.jpg"
+                  label="%rcp.menu.navigation.lastInning"
+                  style="push">
+            </command>
+            <separator
+                  name="org.bpy.score.rcp.separator2">
+            </separator>
+            <command
+                  commandId="org.bpy.score.rcp.command.firstAction"
+                  label="%rcp.command.navigation.firstAction"
+                  style="push"
+                  tooltip="%rcp.command.navigation.firstAction">
             </command>
          </toolbar>
       </menuContribution>
